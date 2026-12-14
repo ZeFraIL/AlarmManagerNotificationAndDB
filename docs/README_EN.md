@@ -1,4 +1,4 @@
-# 📱 Android Application Documentation (Level 10/10)
+# 📱 Android Application Documentation
 
 ---
 
@@ -6,183 +6,72 @@
 **Project Name:**
 AlarmManagerNotificationAndDB
 
-**Author(s):**
+**Author:**
 Zeev Fraiman
 
-**Date:**
-May 2024
-
 **Language:**
-Java
+Java (Java 11)
 
-**Development Environment:**
+**IDE:**
 Android Studio
 
-**Android Version (minSdk / targetSdk):**
+**Android SDK (minSdk / targetSdk):**
 28 / 35
 
 ---
 
 ## 🎯 Project Goal
-- **Problem Solved:** The app allows users to schedule personalized notifications for a specific date and time, ensuring important tasks or reminders are not missed even if the app is closed.
-- **Importance:** Reliable reminders are a core feature for personal productivity and time management.
-- **Target Audience:** General Android users who need a simple tool for time-based reminders.
+- **Problem solved:** Allows users to schedule personal reminders for an exact date and time, view and cancel scheduled reminders, and reliably receive notifications even across device reboots.
+- **Target audience:** Android 9–15 users looking for a simple, offline-first reminder scheduler.
 
 ---
 
-## 📌 Application Requirements
+## 📌 Requirements
 ### Functional Requirements
-- User can input a text message.
-- User can select a specific date and time using pickers.
-- Application saves scheduled notifications to a local database.
-- Application triggers a system notification at the exact scheduled time.
-- Notifications are automatically removed from the database after a certain period or upon dismissal.
+- Reminder message input with validation (non-empty text, strictly future timestamp).
+- Material 3 date and time selection (`MaterialDatePicker` and `MaterialTimePicker`) respecting the system 12h/24h clock setting.
+- Persistent storage in local SQLite (`notifications.db`, v2) and a live `RecyclerView` list of scheduled reminders with per-item cancellation.
+- Runtime `POST_NOTIFICATIONS` permission request (Android 13+) and `SCHEDULE_EXACT_ALARM` permission handling (Android 12–15) with graceful fallback to approximate alarms.
+- Exact delivery via `setExactAndAllowWhileIdle`, tap-to-open navigation, and automatic 10-minute expiration (`setTimeoutAfter` + `setDeleteIntent`) or swipe-to-dismiss database cleanup.
+- Automatic rescheduling after device reboot (`BootReceiver`).
 
-### Non-functional Requirements
-- **Performance:** Fast UI response and minimal background resource usage.
-- **Usability:** Simple, intuitive interface with standard Android pickers.
-- **Reliability:** Notifications trigger exactly at the set time using `AlarmManager`.
-
----
-
-## 🧠 General Architecture
-- **Approach:**
-  - Classic Android Architecture (Activity, BroadcastReceivers, and SQLite).
-- **Why this approach:**
-  - Given the project size, a full MVVM would be over-engineering. This approach provides direct control over system services like `AlarmManager` and `NotificationManager`.
-- **Core Components:**
-  - `MainActivity`: UI and logic for scheduling.
-  - `DatabaseHelper`: SQLite management.
-  - `NotificationReceiver`: Handles the alarm event.
-  - `NotificationDeleteReceiver`: Handles cleanup.
+### Non-Functional Requirements
+- **Performance:** All SQLite operations execute off the main thread (`AppExecutors.diskIO()` and `BroadcastReceiver.goAsync()`).
+- **Usability:** Material 3 Light/Dark themes, Android 15 Edge-to-Edge `WindowInsets` handling (system bars, cutouts, IME), EN/RU localization.
+- **Security:** Internal `BroadcastReceiver` components use `android:exported="false"`, and all `PendingIntent` instances use `FLAG_IMMUTABLE`.
 
 ---
 
-## 🧩 UML Diagram
-`[MainActivity] -> [DatabaseHelper]`
-`[MainActivity] -> [AlarmManager] -> [NotificationReceiver]`
-`[NotificationReceiver] -> [DatabaseHelper]`
-`[NotificationDeleteReceiver] -> [DatabaseHelper]`
+## 🧠 Architecture Overview
+- `MainActivity`: Reminder creation & list UI, permissions, Edge-to-Edge insets, Material pickers.
+- `NotificationAdapter` / `NotificationItem`: `ListAdapter` with `DiffUtil` and immutable model.
+- `NotificationValidator`: Input normalization and validation.
+- `DatabaseHelper`: Thread-safe singleton `SQLiteOpenHelper` (v2, `INTEGER PRIMARY KEY AUTOINCREMENT`, transactional v1 → v2 migration).
+- `AlarmScheduler`: Centralized `AlarmManager` scheduling (`setExactAndAllowWhileIdle` / `setAndAllowWhileIdle`) and cancellation.
+- `NotificationHelper`: Channel setup, `POST_NOTIFICATIONS` checks, vector small icon, `BigTextStyle`, `contentIntent`, `deleteIntent`, `setTimeoutAfter`.
+- `NotificationReceiver`: Handles alarm triggers and displays notifications.
+- `NotificationDeleteReceiver`: Cleans up dismissed/expired notifications from SQLite asynchronously.
+- `BootReceiver`: Restores future alarms after `ACTION_BOOT_COMPLETED` and exact alarm permission grants.
+- `AppExecutors` / `NotificationConstants`: Background executor and shared constants.
 
 ---
 
-## 📦 Package Structure
-- **zeev.fraiman.alarmmanagernotificationanddb:** Contains all logic and UI classes.
-- **Why this structure:** Keeps the project simple and readable for a single-module application.
-- **Scaling:** For future growth, components can be separated into `ui`, `data`, and `receiver` packages.
-
----
-
-## 🧩 Detailed Class Description
-### 📌 Class: MainActivity
-- **Role:** Entry point and user interface.
-- **Responsibility:** Captures user input (message, date, time) and initiates the scheduling process.
-- **Main Methods:**
-  - `onCreate()`: Initializes UI components.
-  - `setNotification()`: Saves data to DB and schedules the alarm via `AlarmManager`.
-- **Interaction:** Uses `DatabaseHelper` to persist data and `AlarmManager` to register intents.
-
-### 📌 Class: DatabaseHelper
-- **Role:** Data Layer.
-- **Responsibility:** Manages the SQLite database for storing notification details.
-- **Methods:** `insertNotification()`, `deleteNotification()`.
-
-### 📌 Class: NotificationReceiver
-- **Role:** Background Handler.
-- **Responsibility:** Triggered by `AlarmManager`. Displays the notification and schedules a delayed cleanup.
-
----
-
-## 🔄 Application Workflow
-1. User enters text and selects time.
-2. `MainActivity` saves the record to SQLite and sets an exact alarm.
-3. At the designated time, the system wakes up `NotificationReceiver`.
-4. `NotificationReceiver` shows a system notification.
-5. After 10 minutes (or via manual action), the notification is canceled and deleted from the DB.
-
----
-
-## 🎨 UI/UX Analysis
-- **Design Philosophy:** Minimalist and functional.
-- **Principles Used:**
-  - **Simplicity:** One screen for all actions.
-  - **Logic:** Top-to-bottom flow (Message -> Date -> Time -> Action).
-- **Improvements:** Add a list view to see and cancel pending notifications.
-
----
-
-## ⚙️ Threading
-- **Used:**
-  - `Handler` (Main Looper) for delayed deletion.
-- **Why:** `Handler.postDelayed` is a lightweight way to schedule a UI-related or database cleanup task after a short delay.
-- **Prevention:**
-  - **ANR:** Database operations are small; for larger data, moving to a background thread/Executors would be necessary.
-  - **Leaks:** Short-lived receivers prevent memory leaks.
-
----
-
-## 💾 Data Management
-- **Storage:** Local SQLite database (`notifications.db`).
-- **Why:** Persistence ensures reminders aren't lost if the device reboots (though `RECEIVE_BOOT_COMPLETED` would need to be implemented for full persistence).
-- **Integrity:** Primary keys based on timestamps ensure uniqueness.
-
----
-
-## 🌐 Network
-- **Status:** Not used (Offline app).
-
----
-
-## 🔐 Security
-- **Data:** Only local notification messages.
-- **Protection:** Standard Android sandbox (data is private to the app).
+## 🔄 Workflow
+1. User enters a message and picks a date and time in `MainActivity`.
+2. `NotificationValidator` validates the input; `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` are checked/requested if needed.
+3. On `AppExecutors.diskIO()`, `DatabaseHelper` inserts the reminder and `AlarmScheduler` schedules an immutable `PendingIntent`.
+4. At trigger time, `AlarmManager` invokes `NotificationReceiver` → `NotificationHelper.showNotification(...)`.
+5. When tapped (`MainActivity`), swiped away, or expired after 10 minutes (`NotificationDeleteReceiver`), the SQLite record is removed.
+6. After reboot, `BootReceiver` deletes expired rows and reschedules all future alarms.
 
 ---
 
 ## 🧪 Testing
-- **Types:** Manual functional testing.
-- **Verification:** Testing alarm triggers at specific times, database insertion/deletion, and notification display.
+- **Unit tests:** `NotificationValidatorTest` (message trimming, blank/past validation, zeroed seconds/ms, `NotificationItem` equality).
+- **Instrumented tests:** `DatabaseHelperInstrumentedTest` (insert/delete by ID, future query and expired cleanup).
+- **Verification:** `:app:assembleDebug`, `:app:testDebugUnitTest`, `:app:lintDebug`.
 
 ---
 
-## 🐞 Error Handling
-- **Scenarios:** Handled missing permissions (implicitly) and notification channel requirements for Android 8.0+.
-- **Reaction:** User feedback via Toasts.
-
----
-
-## ⚡ Performance
-- **Optimizations:** Minimal layout hierarchy.
-- **Bottlenecks:** None identified for current scale.
-
----
-
-## 🚀 Expansion Possibilities
-- Add a list of active notifications.
-- Support for recurring notifications (Daily, Weekly).
-- Integration with Google Calendar.
-- Support for re-scheduling after device reboot.
-
----
-
-## 📊 Project Self-Assessment
-| Criterion | Score (1–10) |
-| :--- | :--- |
-| Architecture | 8 |
-| Code | 9 |
-| UI/UX | 7 |
-| Reliability | 10 |
-| **Total Level** | **8.5** |
-
----
-
-## 🏁 Conclusion
-- **Success:** Reliable notification delivery.
-- **Challenge:** Precise timing across different Android versions.
-- **Skills Acquired:** Deep understanding of `AlarmManager`, `PendingIntent`, and local persistence.
-
----
-
-## 📎 Appendices
-- **Screenshots:** [Attached in repository]
-- **Repository:** [GitHub Link]
+## 📚 Detailed Class Documentation
+See [`detailed_docs/en/`](../detailed_docs/en/).

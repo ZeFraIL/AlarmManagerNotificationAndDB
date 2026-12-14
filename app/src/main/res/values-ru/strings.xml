@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Напоминания</string>
+    <string name="toolbar_title">Напоминания</string>
+    <string name="new_reminder_section">Новое напоминание</string>
+    <string name="message_hint">Введите текст напоминания</string>
+    <string name="select_date_label">Дата</string>
+    <string name="select_time_label">Время</string>
+    <string name="date_picker_title">Выберите дату</string>
+    <string name="time_picker_title">Выберите время</string>
+    <string name="set_notification_button">Запланировать</string>
+    <string name="scheduled_reminders_section">Запланированные</string>
+    <string name="empty_reminders_text">Пока нет запланированных напоминаний</string>
+    <string name="delete_reminder_content_description">Отменить напоминание</string>
+
+    <string name="error_empty_message">Введите текст напоминания</string>
+    <string name="error_time_in_past">Выберите дату и время в будущем</string>
+    <string name="error_save_failed">Не удалось сохранить напоминание</string>
+    <string name="reminder_scheduled_exact">Напоминание установлено на %1$s</string>
+    <string name="reminder_scheduled_inexact">Напоминание установлено примерно на %1$s (нет разрешения на точные будильники)</string>
+    <string name="reminder_cancelled">Напоминание отменено</string>
+
+    <string name="notification_channel_name">Запланированные напоминания</string>
+    <string name="notification_channel_description">Уведомления о запланированных пользователем напоминаниях</string>
+    <string name="notification_title">Напоминание</string>
+    <string name="notification_default_message">У вас запланировано напоминание</string>
+
+    <string name="permission_notifications_denied">Для показа напоминаний необходимо разрешение на уведомления</string>
+    <string name="exact_alarm_dialog_title">Разрешить точные будильники?</string>
+    <string name="exact_alarm_dialog_message">Чтобы напоминания срабатывали точно в выбранную минуту, разрешите доступ «Будильники и напоминания» в настройках системы.</string>
+    <string name="open_settings">Открыть настройки</string>
+    <string name="use_approximate_time">Примерное время</string>
+</resources>

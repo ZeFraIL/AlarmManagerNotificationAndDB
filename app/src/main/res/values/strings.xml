@@ -1,3 +1,32 @@
 <resources>
-    <string name="app_name">AlarmManagerNotificationAndDB</string>
+    <string name="app_name">Reminder Scheduler</string>
+    <string name="toolbar_title">Reminders</string>
+    <string name="new_reminder_section">New reminder</string>
+    <string name="message_hint">Write a message</string>
+    <string name="select_date_label">Date</string>
+    <string name="select_time_label">Time</string>
+    <string name="date_picker_title">Select date</string>
+    <string name="time_picker_title">Select time</string>
+    <string name="set_notification_button">Set reminder</string>
+    <string name="scheduled_reminders_section">Scheduled reminders</string>
+    <string name="empty_reminders_text">No scheduled reminders yet</string>
+    <string name="delete_reminder_content_description">Cancel reminder</string>
+
+    <string name="error_empty_message">Please enter a reminder message</string>
+    <string name="error_time_in_past">Please choose a date and time in the future</string>
+    <string name="error_save_failed">Could not save the reminder</string>
+    <string name="reminder_scheduled_exact">Reminder set for %1$s</string>
+    <string name="reminder_scheduled_inexact">Reminder set for ~%1$s (exact alarm permission not granted)</string>
+    <string name="reminder_cancelled">Reminder cancelled</string>
+
+    <string name="notification_channel_name">Scheduled Reminders</string>
+    <string name="notification_channel_description">Notifications for user-scheduled reminders</string>
+    <string name="notification_title">Scheduled Reminder</string>
+    <string name="notification_default_message">You have a scheduled reminder</string>
+
+    <string name="permission_notifications_denied">Notification permission is required to display reminders</string>
+    <string name="exact_alarm_dialog_title">Allow exact alarms?</string>
+    <string name="exact_alarm_dialog_message">To deliver reminders at the exact minute you choose, please allow the Alarms &amp; reminders permission in system settings.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="use_approximate_time">Use approximate time</string>
 </resources>

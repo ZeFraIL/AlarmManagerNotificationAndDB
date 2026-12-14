@@ -4,25 +4,14 @@
 
 ## 1. معلومات عامة
 *   **اسم الفئة:** `MainActivity`
-*   **النوع:** Activity (نشاط/شاشة)
-*   **الغرض:** هذه هي الشاشة الرئيسية للتطبيق. وهي مسؤولة عن تفاعل المستخدم: إدخال نص الرسالة، واختيار التاريخ والوقت، وبدء عملية إنشاء الإشعار.
-*   **التفاعل:** 
-    *   تستخدم `DatabaseHelper` لحفظ البيانات في قاعدة البيانات.
-    *   تتفاعل مع النظام عبر `AlarmManager` لجدولة المهام.
-    *   تنشئ `Intent` للتواصل مع `NotificationReceiver`.
+*   **النوع:** Activity (`AppCompatActivity`)
+*   **الغرض:** الشاشة الرئيسية للتطبيق. تدير إدخال نص التذكير، واختيار التاريخ والوقت عبر `MaterialDatePicker` و`MaterialTimePicker`، وطلب الأذونات (`POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`)، ودعم Edge-to-Edge، وعرض التذكيرات المجدولة وإلغائها.
+*   **التفاعل:** تستخدم `NotificationValidator` و`DatabaseHelper` (عبر `AppExecutors.diskIO()`) و`AlarmScheduler` و`NotificationHelper` و`NotificationAdapter`.
 
 ---
 
-## 2. المتغيرات (حقول الفئة)
-| الاسم | النوع | الغرض | مكان الاستخدام |
-| :--- | :--- | :--- | :--- |
-| `setNotificationButton` | `Button` | زر لتأكيد إنشاء الإشعار. | في `onCreate` لضبط مستمع النقر. |
-| `notificationMessageEditText` | `EditText` | حقل نصي لإدخال الرسالة. | في `setNotification` للحصول على النص. |
-| `datePicker` | `DatePicker` | عنصر واجهة لاختيار التاريخ. | في `setNotification` للحصول على اليوم والشهر والسنة. |
-| `timePicker` | `TimePicker` | عنصر واجهة لاختيار الوقت. | في `setNotification` للحصول على الساعات والدقائق. |
-
----
-
-## 8. شرح مبسط
-**بالكلمات البسيطة:**
-`MainActivity` تشبه السكرتير. أنت تعطيه ملاحظة وتخبره متى يذكرك. يقوم السكرتير بكتابتها في سجل (`DatabaseHelper`) ويضبط منبهاً في الهاتف (`AlarmManager`). عندما يرن المنبه، يتم تنفيذ المهمة.
+## 2. الوظائف الرئيسية
+*   `onCreate(Bundle)`: تفعل `EdgeToEdge` وتضبط `WindowInsets` وتستعيد التاريخ والوقت وتهيئ `RecyclerView` وتعالج فتح التطبيق من الإشعار.
+*   `showDatePicker()` / `showTimePicker()`: تفتح منتقي التاريخ والوقت بنمط Material 3 مع دعم تنسيق 12/24 ساعة ومنع التواريخ الماضية.
+*   `onScheduleButtonClicked()` / `saveAndScheduleNotification(...)`: تتحقق من المدخلات وتطلب الأذونات وتحفظ في SQLite في الخلفية وتجدول التنبيه عبر `AlarmScheduler`.
+*   `cancelScheduledNotification(NotificationItem)`: تلغي التنبيه والإشعار وتحذف السجل من قاعدة البيانات.

@@ -4,12 +4,10 @@
 
 ## 1. General Information
 *   **Class Name:** `NotificationDeleteReceiver`
-*   **Type:** BroadcastReceiver
-*   **Purpose:** Responsible for removing the notification from the system and the corresponding record from the database.
-*   **Interaction:** Uses `NotificationManager` and `DatabaseHelper`.
+*   **Type:** `BroadcastReceiver` (`android:exported="false"`)
+*   **Purpose:** Invoked via the notification's `deleteIntent` when the user dismisses the notification or when the 10-minute system timeout expires. Cancels the notification and deletes the record from SQLite off the main thread.
 
 ---
 
-## 8. Simplified Explanation
-**In simple words:**
-`NotificationDeleteReceiver` is like a cleaner. Once a notice is no longer needed, they take it down and cross it off the task list.
+## 2. Key Methods
+*   `onReceive(Context, Intent)`: Validates `EXTRA_NOTIFICATION_ID`, cancels the notification through `NotificationHelper`, and uses `goAsync()` with `AppExecutors.diskIO()` to delete the database row safely.
